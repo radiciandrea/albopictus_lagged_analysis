@@ -23,6 +23,7 @@ library(mapview)
 library(tidyterra)
 library(patchwork)
 library(RColorBrewer)
+library(gcplyr)
 
 # 1. Load data ----
 bio.matrix_sel <- readRDS("data/bio.matrix_cal.rds")
@@ -127,7 +128,24 @@ cat("  Deviance explained:           ", round(
 
 # 4. Temperature effects ----
 myCen_T <- 15
-cptmean <- crosspred(cbTemp, mod_T.P.seas, cen = myCen_T, by = 1, at = 6:30)
+
+# 0.1 °C grid; round() so that whole values (e.g. 14, 22) match exactly in plot(var = ...)
+step     <- 0.1
+temp_vec <- round(seq(6, 30, step), 1)
+cptmean  <- crosspred(cbTemp, mod_T.P.seas, cen = myCen_T, at = temp_vec)
+
+# maximum of the overall cumulative curve, with its 95% CI
+max(cptmean$allRRfit)
+temp_vec[which.max(cptmean$allRRfit)]
+cptmean$allRRlow[which.max(cptmean$allRRfit)]
+cptmean$allRRhigh[which.max(cptmean$allRRfit)]
+
+# doubling temperature: first temperature with IRR >= 2
+temp_vec[which(cptmean$allRRfit >= 2)[1]]
+
+# derivative of the curve; its maximum is the temperature at the inflection point
+allRRfit_deriv <- calc_deriv(y = cptmean$allRRfit, x = temp_vec)
+temp_vec[which.max(allRRfit_deriv)]
 
 # Overall cumulative effect
 png("outputs/temp_overall.png", width = 800, height = 600, res = 120)
@@ -165,11 +183,23 @@ plot(cptmean, ptype = "3d",
 
 # 5. Precipitation effects ----
 myCen_P <- 0
-P_max   <- unname(quantile(bio.matrix_sel$cumPrecweek, 0.95, na.rm = TRUE))
-cat("Precipitation Q95:", P_max, "mm\n")
+cat("Precipitation Q95:", unname(quantile(bio.matrix_sel$cumPrecweek, 0.95, na.rm = TRUE)), "mm\n")
+P_max   <- 60
+cat("Precipitation max for prediction:", P_max, "mm\n")
 
-cppmean <- crosspred(cbPrec, mod_T.P.seas,
-                     cen = myCen_P, by = 1, at = 0:ceiling(P_max))
+prec_vec <- round(seq(0, P_max, step), 1)
+cppmean  <- crosspred(cbPrec, mod_T.P.seas, cen = myCen_P, at = prec_vec)
+
+# rainfall at which the overall IRR crosses 1 again (IRR = 1 at 0 mm by construction)
+# first sign change of IRR - 1 after 0 mm
+id_prec <- which(diff(sign(cppmean$allRRfit[-1] - 1)) != 0)[1] + 2
+prec_vec[id_prec]
+
+# maximum of the overall rainfall curve, with its 95% CI
+prec_vec[which.max(cppmean$allRRfit)]
+max(cppmean$allRRfit)
+cppmean$allRRlow[which.max(cppmean$allRRfit)]
+cppmean$allRRhigh[which.max(cppmean$allRRfit)]
 
 # Overall cumulative effect
 png("outputs/precip_overall.png", width = 800, height = 600, res = 120)
@@ -390,7 +420,7 @@ eval_metrics <- function(obs, pred, label) {
   cat("  N:        ", length(idx), "\n")
   cat("  RMSE:     ", round(sqrt(mean((obs - pred)^2)),                   3), "\n")
   cat("  MAE:      ", round(mean(abs(obs - pred)),                        3), "\n")
-  cat("  RMSLE:    ", round(sqrt(mean((log(pred + 1) - log(obs + 1))^2)), 4), "\n")
+  cat("  RMSLE:    ", round(sqrt(mean((log10(pred + 1) - log10(obs + 1))^2)), 4), "\n")
   cat("  Pearson r:", round(cor(obs, pred, method = "pearson"),           4), "\n")
   cat("  Spearman rho:", round(cor(obs, pred, method = "spearman"),      4), "\n\n")
 }
@@ -405,6 +435,15 @@ pred_regions <- predict_with_intercept(
   bio.matrix_test_regions, mod_T.P.seas, bseas,
   tknots, pknots, trap_intercepts_df, avg_intercept
 )
+
+# calibration predictions (in-sample), saved for 5_DLNM_ExtraAnalyses.R
+pred_cal <- predict_with_intercept(
+  bio.matrix_sel, mod_T.P.seas, bseas,
+  tknots, pknots, trap_intercepts_df, avg_intercept
+)
+
+# check: pred_cal reproduces the gnm fitted values wherever they are not floored
+max(abs(log(pred_cal[ok]) - lp_full_cal[ok]))                # expect ~0
 
 ## CHECK 2: extreme predictions and extrapolation beyond the calibration range ----
 summary(pred_years_known)
@@ -466,6 +505,12 @@ eval_metrics(
   "Test set 1b — forward validation 2024"
 )
 
+eval_metrics(
+  bio.matrix_test_years_known$eggs,
+  pred_years_known,
+  "Test set 1 — pooled 2010-2017 and 2024"
+)
+
 eval_metrics(bio.matrix_test_regions$eggs, pred_regions,
              "Test set 2 — held-out regions")
 
@@ -477,7 +522,7 @@ per_trap_r <- bio.matrix_test_years_known %>%
   dplyr::summarise(
     n         = dplyr::n(),
     Pearson_r = cor(eggs, pred, method = "pearson", use = "complete.obs"),
-    RMSLE     = sqrt(mean((log(pred + 1) - log(eggs + 1))^2)),
+    RMSLE     = sqrt(mean((log10(pred + 1) - log10(eggs + 1))^2)),
     .groups   = "drop"
   ) %>%
   dplyr::filter(n >= 10) %>%
@@ -501,7 +546,7 @@ per_trap_rho <- bio.matrix_test_years_known %>%
     n     = dplyr::n(),
     rho   = cor(eggs, pred, method = "spearman"),
     p_rho = cor.test(eggs, pred, method = "spearman", exact = FALSE)$p.value,
-    RMSLE = sqrt(mean((log(pred + 1) - log(eggs + 1))^2)),
+    RMSLE = sqrt(mean((log10(pred + 1) - log10(eggs + 1))^2)),
     .groups = "drop"
   )
 
@@ -544,15 +589,17 @@ bio.matrix_test_regions %>%
   dplyr::group_by(Region) %>%
   dplyr::summarise(
     n         = dplyr::n(),
-    RMSLE     = round(sqrt(mean((log(pred + 1) - log(eggs + 1))^2)), 4),
+    RMSLE     = round(sqrt(mean((log10(pred + 1) - log10(eggs + 1))^2)), 4),
     Pearson_r = round(cor(eggs, pred, method = "pearson"), 4),
+    Spearman_rho = round(cor(eggs, pred, method = "spearman"), 4),
+    p_rho        = cor.test(eggs, pred, method = "spearman", exact = FALSE)$p.value,
     .groups   = "drop"
   ) %>%
   dplyr::arrange(RMSLE) %>%
   as.data.frame()
 
-# Table 3: Per-region — temporal test set  
-table3 <- bio.matrix_test_years_known %>%
+# Table 4: Per-region — temporal test set  
+table4 <- bio.matrix_test_years_known %>%
   dplyr::mutate(pred = pred_years_known) %>%
   dplyr::filter(!is.na(eggs), is.finite(pred)) %>%
   dplyr::group_by(Region) %>%
@@ -560,13 +607,15 @@ table3 <- bio.matrix_test_years_known %>%
     n_traps      = dplyr::n_distinct(ID),
     n_trap_weeks = dplyr::n(),
     Pearson_r    = round(cor(eggs, pred, method = "pearson"), 3),
-    RMSLE        = round(sqrt(mean((log(pred + 1) - log(eggs + 1))^2)), 3),
+    Spearman_rho = round(cor(eggs, pred, method = "spearman"), 3),
+    p_rho        = cor.test(eggs, pred, method = "spearman", exact = FALSE)$p.value,
+    RMSLE        = round(sqrt(mean((log10(pred + 1) - log10(eggs + 1))^2)), 3),
     .groups      = "drop"
   ) %>%
   dplyr::arrange(RMSLE)
 
 # add per-trap medians (the values quoted in the text): pooled RMSLE and median per-trap RMSLE differ
-table3 <- table3 %>%
+table4 <- table4 %>%
   dplyr::left_join(per_trap_rho %>%
                      dplyr::group_by(Region) %>%
                      dplyr::summarise(median_rho   = round(median(rho), 2),
@@ -574,11 +623,11 @@ table3 <- table3 %>%
                                       .groups = "drop"),
                    by = "Region")
 
-write.csv(table3, "outputs/Table3_temporal_validation.csv", row.names = FALSE)
-print(table3)
+write.csv(table4, "outputs/table4_temporal_validation.csv", row.names = FALSE)
+print(table4)
 
-# Table 4: Per-region — spatial test set  
-table4 <- bio.matrix_test_regions %>%
+# Table 5: Per-region — spatial test set  
+table5 <- bio.matrix_test_regions %>%
   dplyr::mutate(pred = pred_regions) %>%
   dplyr::filter(!is.na(eggs), is.finite(pred)) %>%
   dplyr::group_by(Region, Country) %>%
@@ -586,13 +635,15 @@ table4 <- bio.matrix_test_regions %>%
     n_traps      = dplyr::n_distinct(ID),
     n_trap_weeks = dplyr::n(),
     Pearson_r    = round(cor(eggs, pred, method = "pearson"), 3),
-    RMSLE        = round(sqrt(mean((log(pred + 1) - log(eggs + 1))^2)), 3),
+    Spearman_rho = round(cor(eggs, pred, method = "spearman"), 2),
+    p_rho        = cor.test(eggs, pred, method = "spearman", exact = FALSE)$p.value,
+    RMSLE        = round(sqrt(mean((log10(pred + 1) - log10(eggs + 1))^2)), 3),
     .groups      = "drop"
   ) %>%
   dplyr::arrange(RMSLE)
 
-write.csv(table4, "outputs/Table4_spatial_validation.csv", row.names = FALSE)
-print(table4)
+write.csv(table5, "outputs/table5_spatial_validation.csv", row.names = FALSE)
+print(table5)
 
 ## 6.9 Visual check — example trap ----
 # representative trap: median Pearson r among evaluated traps
@@ -653,7 +704,7 @@ per_trap_rho_reg <- bio.matrix_test_regions_pred %>%
     n     = dplyr::n(),
     rho   = cor(eggs, pred, method = "spearman"),
     p_rho = cor.test(eggs, pred, method = "spearman", exact = FALSE)$p.value,
-    RMSLE = sqrt(mean((log(pred + 1) - log(eggs + 1))^2)),
+    RMSLE = sqrt(mean((log10(pred + 1) - log10(eggs + 1))^2)),
     .groups = "drop"
   )
 
@@ -662,31 +713,26 @@ cat("Median rho:", round(median(per_trap_rho_reg$rho), 2),
     "| IQR:", round(quantile(per_trap_rho_reg$rho, 0.25), 2), "-", round(quantile(per_trap_rho_reg$rho, 0.75), 2), "\n")
 cat("Traps with p < 0.001:", sum(per_trap_rho_reg$p_rho < 0.001), "/", nrow(per_trap_rho_reg), "\n")
 
-# per region: pooled within region, as in Table 4
-rho_region <- bio.matrix_test_regions_pred %>%
-  dplyr::filter(!is.na(eggs), is.finite(pred)) %>%
-  dplyr::group_by(Region) %>%
-  dplyr::summarise(Spearman_rho = round(cor(eggs, pred, method = "spearman"), 2),
-                   .groups = "drop")
+# per-region Spearman (pooled within region) is now computed directly in Table 5 above
 
-table4 <- table4 %>% dplyr::left_join(rho_region, by = "Region")
-write.csv(table4, "outputs/Table4_spatial_validation.csv", row.names = FALSE)
-as.data.frame(table4)
+# pooled across all spatial test traps
+with(bio.matrix_test_regions_pred %>% dplyr::filter(!is.na(eggs), is.finite(pred)),
+     round(cor(eggs, pred, method = "spearman"), 2))
 
-# representative traps from spatial test set — low to high Pearson r
-# region labels and r are taken from the current predictions
+# representative traps from spatial test set — low to high Spearman rho (as in the text)
+# region labels and rho are taken from the current predictions
 selected_ids <- c(22983, 14499, 17040, 16578, 9987, 4208)
 
 selected_traps <- bio.matrix_test_regions_pred %>%
   dplyr::filter(ID %in% selected_ids, !is.na(eggs), is.finite(pred)) %>%
   dplyr::group_by(Region, ID) %>%
-  dplyr::summarise(Pearson_r = round(cor(eggs, pred, method = "pearson"), 2),
+  dplyr::summarise(Spearman_rho = round(cor(eggs, pred, method = "spearman"), 2),
                    .groups = "drop") %>%
   dplyr::mutate(Region = dplyr::recode(Region,
                                        "Sicilia"                    = "Sicily",
                                        "Provence-Alpes-Côte d’Azur" = "Côte d’Azur",
                                        "Région lémanique"           = "Région Lémanique")) %>%
-  dplyr::arrange(Pearson_r) %>%
+  dplyr::arrange(Spearman_rho) %>%
   as.data.frame()
 
 stopifnot(nrow(selected_traps) == length(selected_ids))
@@ -704,7 +750,7 @@ for (i in seq_len(nrow(selected_traps))) {
   
   id_check  <- selected_traps$ID[i]
   reg       <- selected_traps$Region[i]
-  r_val     <- selected_traps$Pearson_r[i]
+  r_val     <- selected_traps$Spearman_rho[i]
   
   df <- bio.matrix_test_regions_pred %>%
     dplyr::filter(ID == id_check, !is.na(eggs))
@@ -716,7 +762,7 @@ for (i in seq_len(nrow(selected_traps))) {
        pch  = 16, cex = 0.8,
        xlab = "Date", ylab = "Eggs per trap per week",
        ylim = c(0, y_max),
-       main = paste0(reg, "  (r = ", r_val, ")"),
+       main = paste0(reg, "  (\u03c1 = ", r_val, ")"),
        cex.main = 0.9, cex.axis = 0.85, cex.lab = 0.85)
   
   lines(df$date, df$pred, col = "darkgreen", lwd = 2)
@@ -735,7 +781,7 @@ dev.off()
 
 # 7. Spatial extrapolation — oviposition seasonality ----
 # Load spatial environmental matrix
-env.matrix <- readRDS("explorative//envMatrix_2018_2023.RDS") %>%
+env.matrix <- readRDS("/home/ddare/Documents/working_files/dlnm_albopictus_AndreaRadici/explorative/envMatrix_2018_2023.RDS") %>%
   dplyr::rename(medianTweek = tas, cumPrecweek = tp) %>%
   dplyr::filter(year > 2018) %>%
   dplyr::mutate(weekn = as.numeric(week)) %>%
@@ -860,7 +906,6 @@ plot(offset,       main = "Average season offset (week)")
 par(mfrow = c(1, 1))
 
 ## 7.5 Maps plot ----
-## 7.5 Maps plot ----
 cat("Season length range (weeks):", range(seas.av.df$s.length, na.rm = TRUE), "\n")
 cat("Onset range (week):         ", range(seas.av.df$m.start,  na.rm = TRUE), "\n")
 cat("Offset range (week):        ", range(seas.av.df$m.end,    na.rm = TRUE), "\n")
@@ -904,8 +949,8 @@ map_theme <- theme_classic() +
 # Panel A: season length (months)
 pA <- ggplot() +
   geom_spatraster(data = slength_m) +
-  geom_sf(data = countries_lines, colour = "black", linewidth = 0.25, alpha = 0.7) +
-  geom_sf(data = nuts2_lines,     colour = "black", linewidth = 0.18, alpha = 0.3) +
+  geom_sf(data = countries_lines, colour = "grey90", linewidth = 0.25, alpha = 0.7) +
+  geom_sf(data = nuts2_lines,     colour = "grey90", linewidth = 0.18, alpha = 0.3) +
   scale_fill_viridis_b(option = "rocket", direction = -1,
                        limits = c(0, 8), breaks = 0:8,
                        oob = scales::squish, na.value = "transparent",
@@ -917,8 +962,8 @@ pA <- ggplot() +
 # Panel B: season onset (ISO week)
 pB <- ggplot() +
   geom_spatraster(data = onset) +
-  geom_sf(data = countries_lines, colour = "black", linewidth = 0.25, alpha = 0.7) +
-  geom_sf(data = nuts2_lines,     colour = "black", linewidth = 0.18, alpha = 0.3) +
+  geom_sf(data = countries_lines, colour = "grey90", linewidth = 0.25, alpha = 0.7) +
+  geom_sf(data = nuts2_lines,     colour = "grey90", linewidth = 0.18, alpha = 0.3) +
   scale_fill_viridis_b(option = "mako", direction = 1,
                        limits = c(16, 32), breaks = seq(16, 32, 2),
                        oob = scales::squish, na.value = "transparent",
@@ -930,8 +975,8 @@ pB <- ggplot() +
 # Panel C: season offset (ISO week)
 pC <- ggplot() +
   geom_spatraster(data = offset) +
-  geom_sf(data = countries_lines, colour = "black", linewidth = 0.25, alpha = 0.7) +
-  geom_sf(data = nuts2_lines,     colour = "black", linewidth = 0.18, alpha = 0.3) +
+  geom_sf(data = countries_lines, colour = "grey90", linewidth = 0.25, alpha = 0.7) +
+  geom_sf(data = nuts2_lines,     colour = "grey90", linewidth = 0.18, alpha = 0.3) +
   scale_fill_viridis_b(option = "viridis", direction = -1,
                        limits = c(30, 46), breaks = seq(30, 46, 2),
                        oob = scales::squish, na.value = "transparent",
@@ -952,7 +997,17 @@ ggsave("outputs/Figure4_seasonality.png",
        dpi    = 300)
 
 # 8. Save objects for additional analyses ----
+
+# predictions added to the temporal test set (known traps) and to the calibration set
+bio.matrix_test_years_pred <- bio.matrix_test_years_known %>%
+  dplyr::mutate(pred = pred_years_known)
+
+bio.matrix_sel_pred <- bio.matrix_sel %>%
+  dplyr::mutate(pred = pred_cal)
+
 saveRDS(bio.matrix_test_regions_pred, "data/bio.matrix_test_regions_pred.rds")
+saveRDS(bio.matrix_test_years_pred,   "data/bio.matrix_test_years_pred.rds")
+saveRDS(bio.matrix_sel_pred,          "data/bio.matrix_sel_pred.rds")
 saveRDS(selected_traps,               "data/selected_traps.rds")
 saveRDS(env.matrix,                   "data/env.matrix_pred.rds")
 saveRDS(seas.av.df,                   "data/seas.av.df.rds")

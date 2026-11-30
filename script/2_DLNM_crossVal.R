@@ -259,7 +259,7 @@ table1 <- dplyr::left_join(years_tab, metrics_tab, by = c("Set", "Country", "Reg
   dplyr::arrange(Set, Country, dplyr::desc(N_traps))
 
 as.data.frame(table1)
-write.csv(table1, "outputs/Table3_dataset_summary.csv", row.names = FALSE)
+write.csv(table1, "outputs/Table1.csv", row.names = FALSE)
 
 # Define cross-valitation settings ----
 n_ids <- nrow(bio.matrix_sel)
@@ -293,7 +293,7 @@ RMSE_fit_df <- RMSE_val_df
 MAE_val_df <- RMSE_val_df
 MAE_fit_df <- RMSE_val_df
 
-# RMSLE: root mean square logarithmic error
+# RMSLE: root mean square logarithmic error, on log10(x + 1)
 RMSLE_val_df <- RMSE_val_df
 RMSLE_fit_df <- RMSE_val_df
 
@@ -365,7 +365,7 @@ for(i in 1:reps){
   stopifnot(length(pred_seas_i) == length(obs_fit_i))
   
   RMSE_fit_df$seas[i] = sqrt(mean((pred_seas_i - obs_fit_i)^2, na.rm = T))
-  RMSLE_fit_df$seas[i]  = sqrt(mean((log(pred_seas_i+1) - log(obs_fit_i+1))^2, na.rm = T))
+  RMSLE_fit_df$seas[i]  = sqrt(mean((log10(pred_seas_i+1) - log10(obs_fit_i+1))^2, na.rm = T))
   MAE_fit_df$seas[i]  = mean(abs(pred_seas_i - obs_fit_i), na.rm = T)
   
   ## assess model over validation sample ----
@@ -382,7 +382,7 @@ for(i in 1:reps){
   pred_seas <- predict(mod_seas_i, newdata = bio.matrix_val_i_seas, type = "response")
   
   RMSE_val_df$seas[i] = sqrt(mean((pred_seas[-(obs_val_na)] - obs_val[-(obs_val_na)])^2, na.rm = T))
-  RMSLE_val_df$seas[i]  = sqrt(mean((log(pred_seas[-(obs_val_na)]+1) - log(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
+  RMSLE_val_df$seas[i]  = sqrt(mean((log10(pred_seas[-(obs_val_na)]+1) - log10(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
   MAE_val_df$seas[i]  = mean(abs(pred_seas[-(obs_val_na)] - obs_val[-(obs_val_na)]), na.rm = T)
   
   # 2. Seas.trend ----
@@ -419,7 +419,7 @@ for(i in 1:reps){
   stopifnot(length(pred_seas.trend_i) == length(obs_fit_i))
   
   RMSE_fit_df$seas.trend[i] = sqrt(mean((pred_seas.trend_i - obs_fit_i)^2, na.rm = T))
-  RMSLE_fit_df$seas.trend[i]  = sqrt(mean((log(pred_seas.trend_i+1) - log(obs_fit_i+1))^2, na.rm = T))
+  RMSLE_fit_df$seas.trend[i]  = sqrt(mean((log10(pred_seas.trend_i+1) - log10(obs_fit_i+1))^2, na.rm = T))
   MAE_fit_df$seas.trend[i]  = mean(abs(pred_seas.trend_i - obs_fit_i), na.rm = T)
   
   ## assess model over validation sample ----
@@ -436,7 +436,7 @@ for(i in 1:reps){
   pred_seas.trend <- predict(mod_seas.trend_i, newdata = bio.matrix_val_i_seas.trend, type = "response")
   
   RMSE_val_df$seas.trend[i] = sqrt(mean((pred_seas.trend[-(obs_val_na)] - obs_val[-(obs_val_na)])^2, na.rm = T))
-  RMSLE_val_df$seas.trend[i]  = sqrt(mean((log(pred_seas.trend[-(obs_val_na)]+1) - log(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
+  RMSLE_val_df$seas.trend[i]  = sqrt(mean((log10(pred_seas.trend[-(obs_val_na)]+1) - log10(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
   MAE_val_df$seas.trend[i]  = mean(abs(pred_seas.trend[-(obs_val_na)] - obs_val[-(obs_val_na)]), na.rm = T)
   
   # 3 Temp  ----
@@ -476,7 +476,7 @@ for(i in 1:reps){
   stopifnot(length(pred_T_i) == length(obs_fit_i))
   
   RMSE_fit_df$Temp[i] = sqrt(mean((pred_T_i - obs_fit_i)^2, na.rm = T))
-  RMSLE_fit_df$Temp[i]  = sqrt(mean((log(pred_T_i+1) - log(obs_fit_i+1))^2, na.rm = T))
+  RMSLE_fit_df$Temp[i]  = sqrt(mean((log10(pred_T_i+1) - log10(obs_fit_i+1))^2, na.rm = T))
   MAE_fit_df$Temp[i]  = mean(abs(pred_T_i - obs_fit_i), na.rm = T)
   
   ## assess model over validation sample ----
@@ -496,7 +496,7 @@ for(i in 1:reps){
   pred_T<- predict(mod_T_i, newdata = bio.matrix_val_i_T, type = "response")
   
   RMSE_val_df$Temp[i] = sqrt(mean((pred_T[-(obs_val_na)] - obs_val[-(obs_val_na)])^2, na.rm = T))
-  RMSLE_val_df$Temp[i]  = sqrt(mean((log(pred_T[-(obs_val_na)]+1) - log(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
+  RMSLE_val_df$Temp[i]  = sqrt(mean((log10(pred_T[-(obs_val_na)]+1) - log10(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
   MAE_val_df$Temp[i]  = mean(abs(pred_T[-(obs_val_na)] - obs_val[-(obs_val_na)]), na.rm = T)
   
   # 4 T.seas  and year ----
@@ -523,7 +523,7 @@ for(i in 1:reps){
   stopifnot(length(pred_T.seas_i) == length(obs_fit_i))
   
   RMSE_fit_df$T.seas[i] = sqrt(mean((pred_T.seas_i - obs_fit_i)^2, na.rm = T))
-  RMSLE_fit_df$T.seas[i]  = sqrt(mean((log(pred_T.seas_i+1) - log(obs_fit_i+1))^2, na.rm = T))
+  RMSLE_fit_df$T.seas[i]  = sqrt(mean((log10(pred_T.seas_i+1) - log10(obs_fit_i+1))^2, na.rm = T))
   MAE_fit_df$T.seas[i]  = mean(abs(pred_T.seas_i - obs_fit_i), na.rm = T)
   
   ## assess model over validation sample ----
@@ -534,7 +534,7 @@ for(i in 1:reps){
   pred_T.seas<- predict(mod_T.seas_i, newdata = bio.matrix_val_i_T.seas, type = "response")
   
   RMSE_val_df$T.seas[i] = sqrt(mean((pred_T.seas[-(obs_val_na)] - obs_val[-(obs_val_na)])^2, na.rm = T))
-  RMSLE_val_df$T.seas[i]  = sqrt(mean((log(pred_T.seas[-(obs_val_na)]+1) - log(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
+  RMSLE_val_df$T.seas[i]  = sqrt(mean((log10(pred_T.seas[-(obs_val_na)]+1) - log10(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
   MAE_val_df$T.seas[i]  = mean(abs(pred_T.seas[-(obs_val_na)] - obs_val[-(obs_val_na)]), na.rm = T)
   
   # 5. T.P.seas and year ----
@@ -573,7 +573,7 @@ for(i in 1:reps){
   stopifnot(length(pred_T.P.seas_i) == length(obs_fit_i))
   
   RMSE_fit_df$T.P.seas[i] = sqrt(mean((pred_T.P.seas_i - obs_fit_i)^2, na.rm = T))
-  RMSLE_fit_df$T.P.seas[i]  = sqrt(mean((log(pred_T.P.seas_i+1) - log(obs_fit_i+1))^2, na.rm = T))
+  RMSLE_fit_df$T.P.seas[i]  = sqrt(mean((log10(pred_T.P.seas_i+1) - log10(obs_fit_i+1))^2, na.rm = T))
   MAE_fit_df$T.P.seas[i]  = mean(abs(pred_T.P.seas_i - obs_fit_i), na.rm = T)
   
   ## assess model over validation sample ----
@@ -593,7 +593,7 @@ for(i in 1:reps){
   pred_T.P.seas<- predict(mod_T.P.seas_i, newdata = bio.matrix_val_i_T.P.seas, type = "response")
   
   RMSE_val_df$T.P.seas[i] = sqrt(mean((pred_T.P.seas[-(obs_val_na)] - obs_val[-(obs_val_na)])^2, na.rm = T))
-  RMSLE_val_df$T.P.seas[i]  = sqrt(mean((log(pred_T.P.seas[-(obs_val_na)]+1) - log(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
+  RMSLE_val_df$T.P.seas[i]  = sqrt(mean((log10(pred_T.P.seas[-(obs_val_na)]+1) - log10(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
   MAE_val_df$T.P.seas[i]  = mean(abs(pred_T.P.seas[-(obs_val_na)] - obs_val[-(obs_val_na)]), na.rm = T)
   
   # 6. T.seas.trend ----
@@ -621,7 +621,7 @@ for(i in 1:reps){
   stopifnot(length(pred_mod_T.seas.trend_i) == length(obs_fit_i))
   
   RMSE_fit_df$T.seas.trend[i] = sqrt(mean((pred_mod_T.seas.trend_i - obs_fit_i)^2, na.rm = T))
-  RMSLE_fit_df$T.seas.trend[i]  = sqrt(mean((log(pred_mod_T.seas.trend_i+1) - log(obs_fit_i+1))^2, na.rm = T))
+  RMSLE_fit_df$T.seas.trend[i]  = sqrt(mean((log10(pred_mod_T.seas.trend_i+1) - log10(obs_fit_i+1))^2, na.rm = T))
   MAE_fit_df$T.seas.trend[i]  = mean(abs(pred_mod_T.seas.trend_i - obs_fit_i), na.rm = T)
   
   ## assess model over validation sample ----
@@ -632,7 +632,7 @@ for(i in 1:reps){
   pred_T.seas.trend <- predict(mod_T.seas.trend_i, newdata = bio.matrix_val_i_T.seas.trend, type = "response")
   
   RMSE_val_df$T.seas.trend[i] = sqrt(mean((pred_T.seas.trend[-(obs_val_na)] - obs_val[-(obs_val_na)])^2, na.rm = T))
-  RMSLE_val_df$T.seas.trend[i]  = sqrt(mean((log(pred_T.seas.trend[-(obs_val_na)]+1) - log(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
+  RMSLE_val_df$T.seas.trend[i]  = sqrt(mean((log10(pred_T.seas.trend[-(obs_val_na)]+1) - log10(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
   MAE_val_df$T.seas.trend[i]  = mean(abs(pred_T.seas.trend[-(obs_val_na)] - obs_val[-(obs_val_na)]), na.rm = T)
   
   # 7. T.P.seas.trend ----
@@ -659,7 +659,7 @@ for(i in 1:reps){
   stopifnot(length(pred_mod_T.P.seas.trend_i) == length(obs_fit_i))
   
   RMSE_fit_df$T.P.seas.trend[i] = sqrt(mean((pred_mod_T.P.seas.trend_i - obs_fit_i)^2, na.rm = T))
-  RMSLE_fit_df$T.P.seas.trend[i]  = sqrt(mean((log(pred_mod_T.P.seas.trend_i+1) - log(obs_fit_i+1))^2, na.rm = T))
+  RMSLE_fit_df$T.P.seas.trend[i]  = sqrt(mean((log10(pred_mod_T.P.seas.trend_i+1) - log10(obs_fit_i+1))^2, na.rm = T))
   MAE_fit_df$T.P.seas.trend[i]  = mean(abs(pred_mod_T.P.seas.trend_i - obs_fit_i), na.rm = T)
   
   ## assess model over validation sample ----
@@ -670,7 +670,7 @@ for(i in 1:reps){
   pred_T.P.seas.trend <- predict(mod_T.P.seas.trend_i, newdata = bio.matrix_val_i_T.P.seas.trend, type = "response")
   
   RMSE_val_df$T.P.seas.trend[i] = sqrt(mean((pred_T.P.seas.trend[-(obs_val_na)] - obs_val[-(obs_val_na)])^2, na.rm = T))
-  RMSLE_val_df$T.P.seas.trend[i]  = sqrt(mean((log(pred_T.P.seas.trend[-(obs_val_na)]+1) - log(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
+  RMSLE_val_df$T.P.seas.trend[i]  = sqrt(mean((log10(pred_T.P.seas.trend[-(obs_val_na)]+1) - log10(obs_val[-(obs_val_na)]+1))^2, na.rm = T))
   MAE_val_df$T.P.seas.trend[i]  = mean(abs(pred_T.P.seas.trend[-(obs_val_na)] - obs_val[-(obs_val_na)]), na.rm = T)
   
   
@@ -693,7 +693,7 @@ for(i in 1:reps){
   ResDev_df$T.seas.trend[i] = summary(mod_T.seas.trend_i)$deviance
   ResDev_df$T.P.seas.trend[i] = summary(mod_T.P.seas.trend_i)$deviance
 }
-toc() # roughly 4 min to run 
+toc() # roughly 6 min to run 
 
 # Check on the last replicate: fitted + residuals is not the observed count ----
 all.equal(as.numeric(mod_T.P.seas_i$fitted.values + mod_T.P.seas_i$residuals),
@@ -736,20 +736,20 @@ cv_table <- cv_long %>%
 cv_table
 
 # Main table: validation metrics
-table2 <- cv_table %>%
+table3 <- cv_table %>%
   dplyr::filter(dataset == "Validation") %>%
   dplyr::select(-dataset) %>%
   dplyr::arrange(factor(metric, levels = c("RMSLE", "RMSE", "MAE")))
 
-table2
+table3
 
 # Supplementary table: fitting metrics and diagnostics
-tableS1 <- cv_table %>%
+tableSI3 <- cv_table %>%
   dplyr::filter(dataset == "Fitting") %>%
   dplyr::select(-dataset) %>%
   dplyr::arrange(factor(metric, levels = c("RMSLE", "RMSE", "MAE", "ResDev", "Dispersion")))
 
-tableS1
+tableSI3
 
 # Paired Wilcoxon test against T.P.seas ----
 # same random splits for every model, so the comparison is paired by repetition
@@ -807,9 +807,9 @@ ggsave("outputs/FigS_cv_validation.png", p_val, width = 12, height = 4.5, dpi = 
 ggsave("outputs/FigS_cv_fitting.png",    p_fit, width = 16, height = 4.5, dpi = 300)
 
 # Export tables
-write.csv(table2,      "outputs/Table2_cv_validation.csv", row.names = FALSE)
-write.csv(tableS1,     "outputs/TableS1_cv_fitting.csv",   row.names = FALSE)
-write.csv(paired_test, "outputs/TableS2_cv_wilcoxon.csv",  row.names = FALSE)
+write.csv(table3,      "outputs/Table3.csv", row.names = FALSE)
+write.csv(tableSI3,     "outputs/TableSI3.csv",   row.names = FALSE)
+write.csv(paired_test, "outputs/TableSI4_cv_wilcoxon.csv",  row.names = FALSE)
 
 # EXPORT DATASETS
 saveRDS(bio.matrix_sel,          "data/bio.matrix_cal.rds")
@@ -820,3 +820,4 @@ cat("Exported:\n")
 cat("  Calibration : ", nrow(bio.matrix_sel),          "rows\n")
 cat("  Test years  : ", nrow(bio.matrix_test_years),   "rows\n")
 cat("  Test regions: ", nrow(bio.matrix_test_regions), "rows\n")
+

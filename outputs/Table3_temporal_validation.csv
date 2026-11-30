@@ -1,8 +1,0 @@
-Region,n_traps,n_trap_weeks,Pearson_r,RMSLE,median_rho,median_RMSLE
-Ticino,11,1467,0.882,1.299,0.85,0.67
-Emilia-Romagna,35,7527,0.726,1.04,0.88,0.97
-Provincia Autonoma di Bolzano/Bozen,16,2731,0.66,1.529,0.72,1.38
-Provincia Autonoma di Trento,10,1663,0.616,1.544,0.75,1.46
-Lazio,2,43,0.551,1.38,0.56,1.38
-Puglia,5,751,0.516,1.035,0.75,1.01
-Veneto,2,90,0.45,1.656,0.58,1.63
