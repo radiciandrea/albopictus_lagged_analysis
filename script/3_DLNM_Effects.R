@@ -781,7 +781,8 @@ dev.off()
 
 # 7. Spatial extrapolation — oviposition seasonality ----
 # Load spatial environmental matrix
-env.matrix <- readRDS("/home/ddare/Documents/working_files/dlnm_albopictus_AndreaRadici/explorative/envMatrix_2018_2023.RDS") %>%
+env.matrix <- readRDS("C:/Users/2024ar003/Desktop/Alcuni file permanenti/Post_doc/Dati/DaRe/envMatrix_2018_2023.RDS") %>%
+#env.matrix <- readRDS("/home/ddare/Documents/working_files/dlnm_albopictus_AndreaRadici/explorative/envMatrix_2018_2023.RDS") %>%
   dplyr::rename(medianTweek = tas, cumPrecweek = tp) %>%
   dplyr::filter(year > 2018) %>%
   dplyr::mutate(weekn = as.numeric(week)) %>%
@@ -936,11 +937,17 @@ map_theme <- theme_classic() +
   theme(
     legend.position       = "bottom",
     legend.title.position = "top",
-    text                  = element_text(size = 12),
-    axis.text             = element_text(size = 9),
-    legend.text           = element_text(size = 10),
-    legend.key.width      = unit(1.5, "cm"),
-    legend.key.height     = unit(0.35, "cm")
+    legend.title          = element_text(size = 5),
+    legend.text           = element_text(size = 4, margin = margin(t = 0.5)),
+    legend.key.width      = unit(1, "cm"),   # length of the whole bar, must be < figure width
+    legend.key.height     = unit(0.15, "cm"),
+    legend.margin         = margin(0, 0, 0, 0),
+    legend.box.margin     = margin(-8, 0, 0, 0),
+    legend.spacing        = unit(0, "cm"),
+    text                  = element_text(size = 5),
+    axis.title            = element_blank(),    # saves a lot of vertical space
+    axis.text             = element_text(size = 4),
+    plot.margin           = margin(1, 1, 1, 1)
   )
 
 # one palette per panel; darker colours = more favourable in all panels:
@@ -956,8 +963,9 @@ pA <- ggplot() +
                        oob = scales::squish, na.value = "transparent",
                        name = "Season length (months)") +
   coord_sf(xlim = c(e[["xmin"]], e[["xmax"]]), ylim = c(e[["ymin"]], e[["ymax"]]), expand = FALSE) +
-  labs(x = "Longitude", y = "Latitude") +
-  map_theme
+  labs(x = NULL, y = "Latitude") +
+  map_theme +
+  theme(axis.text.x = element_blank())
 
 # Panel B: season onset (ISO week)
 pB <- ggplot() +
@@ -969,8 +977,9 @@ pB <- ggplot() +
                        oob = scales::squish, na.value = "transparent",
                        name = "Season onset (ISO week)") +
   coord_sf(xlim = c(e[["xmin"]], e[["xmax"]]), ylim = c(e[["ymin"]], e[["ymax"]]), expand = FALSE) +
-  labs(x = "Longitude", y = NULL) +
-  map_theme
+  labs(x = NULL, y = "Latitude") +
+  map_theme +
+  theme(axis.text.x = element_blank())
 
 # Panel C: season offset (ISO week)
 pC <- ggplot() +
@@ -981,19 +990,24 @@ pC <- ggplot() +
                        limits = c(30, 46), breaks = seq(30, 46, 2),
                        oob = scales::squish, na.value = "transparent",
                        name = "Season offset (ISO week)") +
-  ggspatial::annotation_scale(location = "br", width_hint = 0.25) +
+  ggspatial::annotation_scale(location = "br", width_hint = 0.3,
+                              height = unit(0.08, "cm"), text_cex = 0.4)+
   coord_sf(xlim = c(e[["xmin"]], e[["xmax"]]), ylim = c(e[["ymin"]], e[["ymax"]]), expand = FALSE) +
-  labs(x = "Longitude", y = NULL) +
+  labs(x = "Longitude", y = "Latitude") +
   map_theme
 
 # Combine and save (caption goes in the manuscript, not in the image)
 fig_seas <- (pA | pB | pC) + plot_annotation(tag_levels = "A")
+
+fig_seas <- (pA / pB / pC) + plot_annotation(tag_levels = "A")
+
 fig_seas
+
 ggsave("outputs/Figure4_seasonality.png",
        fig_seas,
-       width  = 4800,
-       height = 1600,
-       units  = "px",
+       width  = 1.5*4,
+       height = 3*4,
+       units  = "cm",
        dpi    = 300)
 
 # 8. Save objects for additional analyses ----
