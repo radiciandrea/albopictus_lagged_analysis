@@ -24,23 +24,23 @@ bio.matrix <- rbind(bio.matrix_sel, bio.matrix_test_regions, bio.matrix_test_yea
 ## temperature treshold only ----
 
 thermal_onset_df <- bio.matrix  %>%
-  group_by(ID) %>% #group_by(ID, year) %>%
-  summarise(thermal_onset = week[which(medianTweek >= 17.5)[1]]) %>%
-  filter(!is.na(thermal_onset)) %>%
-  ungroup()
+  dplyr::group_by(ID) %>% #group_by(ID, year) %>%
+  dplyr::summarise(thermal_onset = week[which(medianTweek >= 17.5)[1]]) %>%
+  dplyr::filter(!is.na(thermal_onset)) %>%
+  dplyr::ungroup()
 
 observed_onset_df <- bio.matrix %>%
-  filter(!is.na(eggs)) %>%
-  filter(week < 32) %>% # to exclude autumn monitoring noise
-  group_by(ID, year) %>%
-  mutate(consec = 1*(week == lag(week, default = 1)+1)) %>%
-  mutate(egg_prec = 1*(lag(eggs, default =0))) %>%
-  mutate(threshold_eggs = week*(consec == 1)*(egg_prec < 10)*(eggs > 10)) %>%
-  filter(threshold_eggs >0) %>%
-  summarise(threshold_eggs = min(threshold_eggs)) %>% # if more than one in the same year
-  group_by(ID) %>% # to summarize per ID
-  summarise(threshold_eggs = mean(threshold_eggs)) %>% # to summarize per ID
-  ungroup()
+  dplyr::filter(!is.na(eggs)) %>%
+  dplyr::filter(week < 32) %>% # to exclude autumn monitoring noise
+  dplyr::group_by(ID, year) %>%
+  dplyr::mutate(consec = 1*(week == lag(week, default = 1)+1)) %>%
+  dplyr::mutate(egg_prec = 1*(lag(eggs, default =0))) %>%
+  dplyr::mutate(threshold_eggs = week*(consec == 1)*(egg_prec < 10)*(eggs > 10)) %>%
+  dplyr::filter(threshold_eggs >0) %>%
+  dplyr::summarise(threshold_eggs = min(threshold_eggs)) %>% # if more than one in the same year
+  dplyr::group_by(ID) %>% # to summarize per ID
+  dplyr::summarise(threshold_eggs = mean(threshold_eggs)) %>% # to summarize per ID
+  dplyr::ungroup()
 
 observed_thermal_onset_df = left_join(observed_onset_df, thermal_onset_df, by = c("ID")) %>%
   filter(!is.na(thermal_onset))
@@ -49,12 +49,12 @@ observed_thermal_onset_df = left_join(observed_onset_df, thermal_onset_df, by = 
 
 cor_result_thermal_onset <- cor.test(observed_thermal_onset_df$threshold_eggs,
                        observed_thermal_onset_df$thermal_onset,
-                       method = "pearson")
+                       method = "spearman")
 
 rmse_thermal_onset = sqrt(mean((observed_thermal_onset_df$thermal_onset - observed_thermal_onset_df$threshold_eggs )^2))
 mae_thermal_onset = mean(abs(observed_thermal_onset_df$thermal_onset - observed_thermal_onset_df$threshold_eggs ))
 
-cat("Pearson r (onset vs threshold crossing):", round(cor_result_thermal_onset$estimate, 3), "\n")
+cat("Spearman r (onset vs threshold crossing):", round(cor_result_thermal_onset$estimate, 3), "\n")
 cat("p-value:                                ", format(cor_result_thermal_onset$p.value, scientific = TRUE), "\n")
 cat("rmse:                                ", format(rmse_thermal_onset, digits = 3), "\n")
 cat("mae:                                ", format(mae_thermal_onset, digits =3), "\n")
@@ -68,7 +68,7 @@ p1 <- ggplot(observed_thermal_onset_df,
        title = "a) Thermal threshold vs observed onset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 18, hjust = 1, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 18, hjust = 1, label = paste0("Spearman's r: ", 
                                                   round(cor_result_thermal_onset$estimate, 3),
                                                   "\nMAE: ", format(mae_thermal_onset, digits = 3),
                                                   "\nRMSE: ", format(rmse_thermal_onset, digits = 3)))+ 
@@ -91,12 +91,12 @@ observed_modelled_onset_df = left_join(observed_onset_df, modelled_onset_df, by 
 
 cor_result_modelled_onset <- cor.test(observed_modelled_onset_df$threshold_eggs,
                                      observed_modelled_onset_df$model_onset,
-                                     method = "pearson")
+                                     method = "spearman")
 
 rmse_modelled_onset = sqrt(mean((observed_modelled_onset_df$model_onset - observed_modelled_onset_df$threshold_eggs )^2))
 mae_modelled_onset = mean(abs(observed_modelled_onset_df$model_onset - observed_modelled_onset_df$threshold_eggs ))
 
-cat("Pearson r (onset vs threshold crossing):", round(cor_result_modelled_onset$estimate, 3), "\n")
+cat("Spearman r (onset vs threshold crossing):", round(cor_result_modelled_onset$estimate, 3), "\n")
 cat("p-value:                                ", format(cor_result_modelled_onset$p.value, scientific = TRUE), "\n")
 cat("rmse:                                ", format(rmse_modelled_onset, digits = 3), "\n")
 cat("mae:                                ", format(mae_modelled_onset, digits =3), "\n")
@@ -110,7 +110,7 @@ p2 <- ggplot(observed_modelled_onset_df,
        title = "b) Full-model predicted vs observed onset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 18, hjust = 1, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 18, hjust = 1, label = paste0("Spearman's r: ", 
                                                              round(cor_result_modelled_onset$estimate, 3),
                                                              "\nMAE: ", format(mae_modelled_onset, digits = 3),
                                                              "\nRMSE: ", format(rmse_modelled_onset, digits = 3)))+ 
@@ -149,12 +149,12 @@ observed_thermal_offset_df = left_join(observed_offset_df, thermal_offset_df, by
 
 cor_result_thermal_offset <- cor.test(observed_thermal_offset_df$threshold_eggs,
                                       observed_thermal_offset_df$thermal_offset,
-                                      method = "pearson")
+                                      method = "spearman")
 
 rmse_thermal_offset = sqrt(mean((observed_thermal_offset_df$thermal_offset - observed_thermal_offset_df$threshold_eggs )^2))
 mae_thermal_offset = mean(abs(observed_thermal_offset_df$thermal_offset - observed_thermal_offset_df$threshold_eggs ))
 
-cat("Pearson r (offset vs threshold crossing):", round(cor_result_thermal_offset$estimate, 3), "\n")
+cat("Spearman r (offset vs threshold crossing):", round(cor_result_thermal_offset$estimate, 3), "\n")
 cat("p-value:                                ", format(cor_result_thermal_offset$p.value, scientific = TRUE), "\n")
 cat("rmse:                                ", format(rmse_thermal_offset, digits = 3), "\n")
 cat("mae:                                ", format(mae_thermal_offset, digits =3), "\n")
@@ -168,7 +168,7 @@ p3 <- ggplot(observed_thermal_offset_df,
        title = "c) Thermal threshold vs observed offset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 45, hjust = 0, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 45, hjust = 0, label = paste0("Spearman's r: ", 
                                                              round(cor_result_thermal_offset$estimate, 3),
                                                              "\nMAE: ", format(mae_thermal_offset, digits = 3),
                                                              "\nRMSE: ", format(rmse_thermal_offset, digits = 3)))+ 
@@ -192,12 +192,12 @@ observed_modelled_offset_df = left_join(observed_offset_df, modelled_offset_df, 
 
 cor_result_modelled_offset <- cor.test(observed_modelled_offset_df$threshold_eggs,
                                        observed_modelled_offset_df$model_offset,
-                                       method = "pearson")
+                                       method = "spearman")
 
 rmse_modelled_offset = sqrt(mean((observed_modelled_offset_df$model_offset - observed_modelled_offset_df$threshold_eggs )^2))
 mae_modelled_offset = mean(abs(observed_modelled_offset_df$model_offset - observed_modelled_offset_df$threshold_eggs ))
 
-cat("Pearson r (offset vs threshold crossing):", round(cor_result_modelled_offset$estimate, 3), "\n")
+cat("Spearman r (offset vs threshold crossing):", round(cor_result_modelled_offset$estimate, 3), "\n")
 cat("p-value:                                ", format(cor_result_modelled_offset$p.value, scientific = TRUE), "\n")
 cat("rmse:                                ", format(rmse_modelled_offset, digits = 3), "\n")
 cat("mae:                                ", format(mae_modelled_offset, digits =3), "\n")
@@ -211,7 +211,7 @@ p4 <- ggplot(observed_modelled_offset_df,
        title = "d) Full-model predicted vs observed offset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 45, hjust = 0, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 45, hjust = 0, label = paste0("Spearman's r: ", 
                                                              round(cor_result_modelled_offset$estimate, 3),
                                                              "\nMAE: ", format(mae_modelled_offset, digits = 3),
                                                              "\nRMSE: ", format(rmse_modelled_offset, digits = 3)))+ 
@@ -248,11 +248,11 @@ ggsave("outputs/Figure3.png",
 # 
 # cor_result <- cor.test(observed_predicted_cross$threshold_eggs,
 #                        observed_predicted_cross$threshold_rain,
-#                        method = "pearson")
+#                        method = "spearman")
 # 
 # # significativa e negativa, pensa te
 # 
-# cat("Pearson r (onset vs threshold crossing):", round(cor_result$estimate, 3), "\n")
+# cat("spearman r (onset vs threshold crossing):", round(cor_result$estimate, 3), "\n")
 # cat("p-value:                                ", format(cor_result$p.value, scientific = TRUE), "\n")
 # 
 # ggplot(observed_predicted_cross,
