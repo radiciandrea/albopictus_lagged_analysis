@@ -298,7 +298,7 @@ RMSLE_val_df <- RMSE_val_df
 RMSLE_fit_df <- RMSE_val_df
 
 # Residual deviance
-ResDev_df <- RMSE_val_df
+ResDev105_df <- RMSE_val_df
 
 # Overdispersion
 Dispersion_df <-RMSE_val_df
@@ -685,13 +685,13 @@ for(i in 1:reps){
   Dispersion_df$T.seas.trend[i] = summary(mod_T.seas.trend_i)$dispersion
   Dispersion_df$T.P.seas.trend[i] = summary(mod_T.P.seas.trend_i)$dispersion
   
-  ResDev_df$seas[i] = summary(mod_seas_i)$deviance
-  ResDev_df$seas.trend[i] = summary(mod_seas.trend_i)$deviance
-  ResDev_df$Temp[i] = summary(mod_T_i)$deviance
-  ResDev_df$T.seas[i] = summary(mod_T.seas_i)$deviance
-  ResDev_df$T.P.seas[i] = summary(mod_T.P.seas_i)$deviance
-  ResDev_df$T.seas.trend[i] = summary(mod_T.seas.trend_i)$deviance
-  ResDev_df$T.P.seas.trend[i] = summary(mod_T.P.seas.trend_i)$deviance
+  ResDev105_df$seas[i] = summary(mod_seas_i)$deviance/10^5
+  ResDev105_df$seas.trend[i] = summary(mod_seas.trend_i)$deviance/10^5
+  ResDev105_df$Temp[i] = summary(mod_T_i)$deviance/10^5
+  ResDev105_df$T.seas[i] = summary(mod_T.seas_i)$deviance/10^5
+  ResDev105_df$T.P.seas[i] = summary(mod_T.P.seas_i)$deviance/10^5
+  ResDev105_df$T.seas.trend[i] = summary(mod_T.seas.trend_i)$deviance/10^5
+  ResDev105_df$T.P.seas.trend[i] = summary(mod_T.P.seas.trend_i)$deviance/10^5
 }
 toc() # roughly 6 min to run 
 
@@ -710,7 +710,7 @@ cv_long <- dplyr::bind_rows(
   RMSLE_val_df   %>% dplyr::mutate(metric = "RMSLE",      dataset = "Validation"),
   MAE_fit_df     %>% dplyr::mutate(metric = "MAE",        dataset = "Fitting"),
   MAE_val_df     %>% dplyr::mutate(metric = "MAE",        dataset = "Validation"),
-  ResDev_df      %>% dplyr::mutate(metric = "ResDev",     dataset = "Fitting"),
+  ResDev105_df      %>% dplyr::mutate(metric = "ResDev",     dataset = "Fitting"),
   Dispersion_df  %>% dplyr::mutate(metric = "Dispersion", dataset = "Fitting")
 ) %>%
   tidyr::pivot_longer(cols = dplyr::all_of(model_levels),
@@ -750,6 +750,7 @@ tableSI3 <- cv_table %>%
   dplyr::arrange(factor(metric, levels = c("RMSLE", "RMSE", "MAE", "ResDev", "Dispersion")))
 
 tableSI3
+
 
 # Paired Wilcoxon test against T.P.seas ----
 # same random splits for every model, so the comparison is paired by repetition
