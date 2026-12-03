@@ -2,6 +2,7 @@
 
 # Libraries ----
 setwd("/home/dared/GitHub/albopictus_lagged_analysis/")
+setwd("C:/Users/2024ar003/Desktop/Alcuni file permanenti/Post_doc/Codice/04_Trento/albopictus_lagged_analysis")
 library(tidyverse)
 library(lubridate)
 library(skimr)
