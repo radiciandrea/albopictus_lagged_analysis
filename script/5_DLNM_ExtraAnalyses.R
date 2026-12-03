@@ -56,8 +56,8 @@ observed_thermal_onset_df = left_join(observed_onset_df, thermal_onset_df, by = 
 #plot e corr
 
 cor_result_thermal_onset <- cor.test(observed_thermal_onset_df$threshold_eggs,
-                       observed_thermal_onset_df$thermal_onset,
-                       method = "pearson")
+                                     observed_thermal_onset_df$thermal_onset,
+                                     method = "pearson")
 
 rmse_thermal_onset = sqrt(mean((observed_thermal_onset_df$thermal_onset - observed_thermal_onset_df$threshold_eggs )^2))
 mae_thermal_onset = mean(abs(observed_thermal_onset_df$thermal_onset - observed_thermal_onset_df$threshold_eggs ))
@@ -77,9 +77,9 @@ p1 <- ggplot(observed_thermal_onset_df,
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
   annotate("text", x = 33, y = 19, hjust = 1, label = paste0("Pearson's r: ", 
-                                                  round(cor_result_thermal_onset$estimate, 3),
-                                                  "\nMAE: ", format(mae_thermal_onset, digits = 3),
-                                                  "\nRMSE: ", format(rmse_thermal_onset, digits = 3)))+ 
+                                                             round(cor_result_thermal_onset$estimate, 3),
+                                                             "\nMAE: ", format(mae_thermal_onset, digits = 3),
+                                                             "\nRMSE: ", format(rmse_thermal_onset, digits = 3)))+ 
   theme(text=element_text(family="sans"))
 
 p1
@@ -99,8 +99,8 @@ observed_modelled_onset_df = left_join(observed_onset_df, modelled_onset_df, by 
 #plot e corr
 
 cor_result_modelled_onset <- cor.test(observed_modelled_onset_df$threshold_eggs,
-                                     observed_modelled_onset_df$model_onset,
-                                     method = "pearson")
+                                      observed_modelled_onset_df$model_onset,
+                                      method = "pearson")
 
 rmse_modelled_onset = sqrt(mean((observed_modelled_onset_df$model_onset - observed_modelled_onset_df$threshold_eggs )^2))
 mae_modelled_onset = mean(abs(observed_modelled_onset_df$model_onset - observed_modelled_onset_df$threshold_eggs ))
@@ -114,9 +114,9 @@ p2 <- ggplot(observed_modelled_onset_df,
              aes(x = model_onset, y = threshold_eggs)) +
   geom_point(alpha = 0.2, size = 1, col = "orange") + #
   geom_smooth(method = "lm", col = "firebrick", linewidth = 1) +
-  labs(x     = "Model-predicted onset (week)",
+  labs(x     = "DLNM-predicted onset (week)",
        y     = "Observed season onset (week)",
-       title = "b) Full-model predicted vs observed onset") +
+       title = "b) DLNM vs observed onset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
   annotate("text", x = 33, y = 19, hjust = 1, label = paste0("Pearson's r: ", 
@@ -212,9 +212,9 @@ p4 <- ggplot(observed_modelled_offset_df,
              aes(x = model_offset, y = threshold_eggs)) +
   geom_point(alpha = 0.2, size = 1, col = "steelblue") + #
   geom_smooth(method = "lm", col = "firebrick", linewidth = 1) +
-  labs(x     = "Model-predicted offset (week)",
+  labs(x     = "DLNM-predicted offset (week)",
        y     = "Observed season offset (week)",
-       title = "d) Full-model predicted vs observed offset") +
+       title = "d) DLNM vs observed offset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
   annotate("text", x = 33, y = 46, hjust = 0, label = paste0("Pearson's r: ", 
