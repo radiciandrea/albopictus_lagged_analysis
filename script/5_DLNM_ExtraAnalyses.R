@@ -4,6 +4,7 @@
 # library ----
 library(dplyr)
 library(ggplot2)
+library(patchwork)
 
 # Load objects ----
 bio.matrix_sel               <- readRDS("data/bio.matrix_sel_pred.rds") %>%
@@ -33,24 +34,24 @@ bio.matrix <- rbind(bio.matrix_test_regions, bio.matrix_test_years) %>%
 ## temperature treshold only ----
 
 thermal_onset_df <- bio.matrix  %>%
-  filter(week < 32) %>% # same window as the observed onset
-  group_by(ID, year) %>%
-  summarise(thermal_onset = week[which(medianTweek >= 17.6)[1]], .groups = "drop") %>%
-  filter(!is.na(thermal_onset)) %>%
-  ungroup()
+  dplyr::filter(week < 32) %>% # same window as the observed onset
+  dplyr::group_by(ID, year) %>%
+  dplyr::summarise(thermal_onset = week[which(medianTweek >= 17.6)[1]], .groups = "drop") %>%
+  dplyr::filter(!is.na(thermal_onset)) %>%
+  dplyr::ungroup()
 
 observed_onset_df <- bio.matrix %>%
-  filter(!is.na(eggs)) %>%
-  filter(week < 32) %>% # to exclude autumn monitoring noise
-  group_by(ID, year) %>%
-  mutate(consec = 1*(week == lag(week, default = 1)+1)) %>%
-  mutate(egg_prec = 1*(lag(eggs, default =0))) %>%
-  mutate(threshold_eggs = week*(consec == 1)*(egg_prec < 10)*(eggs > 10)) %>%
-  filter(threshold_eggs >0) %>%
-  summarise(threshold_eggs = min(threshold_eggs), .groups = "drop") # if more than one in the same year
+  dplyr::filter(!is.na(eggs)) %>%
+  dplyr::filter(week < 32) %>% # to exclude autumn monitoring noise
+  dplyr::group_by(ID, year) %>%
+  dplyr::mutate(consec = 1*(week == lag(week, default = 1)+1)) %>%
+  dplyr::mutate(egg_prec = 1*(lag(eggs, default =0))) %>%
+  dplyr::mutate(threshold_eggs = week*(consec == 1)*(egg_prec < 10)*(eggs > 10)) %>%
+  dplyr::filter(threshold_eggs >0) %>%
+  dplyr::summarise(threshold_eggs = min(threshold_eggs), .groups = "drop") # if more than one in the same year
 
 observed_thermal_onset_df = left_join(observed_onset_df, thermal_onset_df, by = c("ID", "year")) %>%
-  filter(!is.na(thermal_onset))
+  dplyr::filter(!is.na(thermal_onset))
 
 #plot e corr
 
@@ -75,7 +76,7 @@ p1 <- ggplot(observed_thermal_onset_df,
        title = "a) Thermal threshold vs observed onset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 18, hjust = 1, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 19, hjust = 1, label = paste0("Pearson's r: ", 
                                                   round(cor_result_thermal_onset$estimate, 3),
                                                   "\nMAE: ", format(mae_thermal_onset, digits = 3),
                                                   "\nRMSE: ", format(rmse_thermal_onset, digits = 3)))+ 
@@ -86,14 +87,14 @@ p1
 ## predicted with the whole model ----
 
 modelled_onset_df <- bio.matrix  %>%
-  filter(week < 32) %>% # same window as the observed onset
-  group_by(ID, year) %>%
-  summarise(model_onset = week[which(pred > 10)[1]], .groups = "drop") %>%
-  filter(!is.na(model_onset)) %>%
-  ungroup()
+  dplyr::filter(week < 32) %>% # same window as the observed onset
+  dplyr::group_by(ID, year) %>%
+  dplyr::summarise(model_onset = week[which(pred > 10)[1]], .groups = "drop") %>%
+  dplyr::filter(!is.na(model_onset)) %>%
+  dplyr::ungroup()
 
 observed_modelled_onset_df = left_join(observed_onset_df, modelled_onset_df, by = c("ID", "year")) %>%
-  filter(!is.na(model_onset))
+  dplyr::filter(!is.na(model_onset))
 
 #plot e corr
 
@@ -118,7 +119,7 @@ p2 <- ggplot(observed_modelled_onset_df,
        title = "b) Full-model predicted vs observed onset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 18, hjust = 1, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 19, hjust = 1, label = paste0("Pearson's r: ", 
                                                              round(cor_result_modelled_onset$estimate, 3),
                                                              "\nMAE: ", format(mae_modelled_onset, digits = 3),
                                                              "\nRMSE: ", format(rmse_modelled_onset, digits = 3)))+ 
@@ -131,24 +132,24 @@ p1+p2
 ## temperature treshold only ----
 
 thermal_offset_df <- bio.matrix  %>%
-  filter(week > 32) %>%
-  group_by(ID, year) %>%
-  summarise(thermal_offset = week[which(medianTweek <= 17.6)[1]], .groups = "drop") %>%
-  filter(!is.na(thermal_offset)) %>%
-  ungroup()
+  dplyr::filter(week > 32) %>%
+  dplyr::group_by(ID, year) %>%
+  dplyr::summarise(thermal_offset = week[which(medianTweek <= 17.6)[1]], .groups = "drop") %>%
+  dplyr::filter(!is.na(thermal_offset)) %>%
+  dplyr::ungroup()
 
 observed_offset_df <- bio.matrix %>%
-  filter(!is.na(eggs)) %>%
-  filter(week > 32) %>% # to exclude autumn monitoring noise
-  group_by(ID, year) %>%
-  mutate(consec = 1*(week == lag(week, default = 1)+1)) %>%
-  mutate(egg_prec = 1*(lag(eggs, default =0))) %>%
-  mutate(threshold_eggs = week*(consec == 1)*(egg_prec > 10)*(eggs < 10)) %>%
-  filter(threshold_eggs >0) %>%
-  summarise(threshold_eggs = min(threshold_eggs), .groups = "drop") # if more than one in the same year
+  dplyr::filter(!is.na(eggs)) %>%
+  dplyr::filter(week > 32) %>% # to exclude autumn monitoring noise
+  dplyr::group_by(ID, year) %>%
+  dplyr::mutate(consec = 1*(week == lag(week, default = 1)+1)) %>%
+  dplyr::mutate(egg_prec = 1*(lag(eggs, default =0))) %>%
+  dplyr::mutate(threshold_eggs = week*(consec == 1)*(egg_prec > 10)*(eggs < 10)) %>%
+  dplyr::filter(threshold_eggs >0) %>%
+  dplyr::summarise(threshold_eggs = min(threshold_eggs), .groups = "drop") # if more than one in the same year
 
 observed_thermal_offset_df = left_join(observed_offset_df, thermal_offset_df, by = c("ID", "year")) %>%
-  filter(!is.na(thermal_offset))
+  dplyr::filter(!is.na(thermal_offset))
 
 #plot e corr
 
@@ -173,7 +174,7 @@ p3 <- ggplot(observed_thermal_offset_df,
        title = "c) Thermal threshold vs observed offset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 45, hjust = 0, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 46, hjust = 0, label = paste0("Pearson's r: ", 
                                                              round(cor_result_thermal_offset$estimate, 3),
                                                              "\nMAE: ", format(mae_thermal_offset, digits = 3),
                                                              "\nRMSE: ", format(rmse_thermal_offset, digits = 3)))+ 
@@ -184,14 +185,14 @@ p3
 ## predicted with the whole model ----
 
 modelled_offset_df <- bio.matrix  %>%
-  filter(week > 32) %>%
-  group_by(ID, year) %>%
-  summarise(model_offset = week[which(pred < 10)[1]], .groups = "drop") %>%
-  filter(!is.na(model_offset)) %>%
-  ungroup()
+  dplyr::filter(week > 32) %>%
+  dplyr::group_by(ID, year) %>%
+  dplyr::summarise(model_offset = week[which(pred < 10)[1]], .groups = "drop") %>%
+  dplyr::filter(!is.na(model_offset)) %>%
+  dplyr::ungroup()
 
 observed_modelled_offset_df = left_join(observed_offset_df, modelled_offset_df, by = c("ID", "year")) %>%
-  filter(!is.na(model_offset))
+  dplyr::filter(!is.na(model_offset))
 
 #plot e corr
 
@@ -216,14 +217,14 @@ p4 <- ggplot(observed_modelled_offset_df,
        title = "d) Full-model predicted vs observed offset") +
   theme_minimal(base_size = 11) +
   theme(panel.grid.minor = element_blank()) + 
-  annotate("text", x = 33, y = 45, hjust = 0, label = paste0("Pearson's r: ", 
+  annotate("text", x = 33, y = 46, hjust = 0, label = paste0("Pearson's r: ", 
                                                              round(cor_result_modelled_offset$estimate, 3),
                                                              "\nMAE: ", format(mae_modelled_offset, digits = 3),
                                                              "\nRMSE: ", format(rmse_modelled_offset, digits = 3)))+ 
   theme(text=element_text(family="sans"))
 
 fig_4 = p1 + p2 + p3 + p4 
-
+fig_4
 
 ggsave("outputs/Figure3.png",
        fig_4,
